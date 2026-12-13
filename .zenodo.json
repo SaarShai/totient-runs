@@ -1,0 +1,12 @@
+{
+  "title": "The first four consecutive denominators with at most half the fractions reduced",
+  "creators": [
+    {
+      "name": "Shai, Saar"
+    }
+  ],
+  "description": "A finite exclusion and a seven-integer witness locate the earliest four and five consecutive integers satisfying twice the totient at most the integer. AI-assisted computational note. Independent researcher Saar Shai. No external peer review.",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "version": "1.0.0"
+}

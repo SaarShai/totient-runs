@@ -1,0 +1,13 @@
+upper center 2 all 13 cutoffs match, including multiplicities. Last cutoff hit count 0
+upper center 17 all 13 cutoffs match, including multiplicities. Last cutoff hit count 7
+upper center 34 all 13 cutoffs match, including multiplicities. Last cutoff hit count 11
+upper center 151 all 13 cutoffs match, including multiplicities. Last cutoff hit count 27
+upper center 200 all 13 cutoffs match, including multiplicities. Last cutoff hit count 34
+upper center 899 all 13 cutoffs match, including multiplicities. Last cutoff hit count 184
+upper center 2048 all 13 cutoffs match, including multiplicities. Last cutoff hit count 455
+upper center 5011 all 13 cutoffs match, including multiplicities. Last cutoff hit count 1054
+upper center 12260 all 13 cutoffs match, including multiplicities. Last cutoff hit count 2479
+upper center 32768 all 13 cutoffs match, including multiplicities. Last cutoff hit count 6555
+upper center 99999 all 13 cutoffs match, including multiplicities. Last cutoff hit count 20174
+upper center 250000 all 13 cutoffs match, including multiplicities. Last cutoff hit count 51232
+156 whole-set checks passed

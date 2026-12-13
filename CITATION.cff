@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "Cite the exact revision you used."
+type: software
+title: "The first four consecutive denominators with at most half the fractions reduced"
+authors:
+  - family-names: Shai
+    given-names: Saar
+version: 1.0.0
+repository-code: "https://github.com/SaarShai/totient-runs"
+date-released: 2026-12-13

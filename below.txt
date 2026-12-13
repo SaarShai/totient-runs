@@ -1,0 +1,3 @@
+X 1255062759604928928164665 strict threshold 1/2 tree 79158 leaves 31941 max depth 40
+tasks 204 nodes 129007373 leaves 5393846 tests 5393846 hits 0 unresolved 0 first none
+seconds 1.76982 threads 4
