@@ -1,0 +1,415 @@
+\ifdefined\XeTeXversion\else\pdfoutput=1\fi
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage[hyphens]{url}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue,
+  pdftitle={The first four consecutive integers n with 2 phi(n) <= n},pdfauthor={Saar Shai}]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\newcommand{\Nrun}{1\,255\,062\,759\,604\,928\,928\,164\,664}
+\newcommand{\Mcen}{1\,255\,062\,759\,604\,928\,928\,164\,666}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+
+\title[The first four consecutive integers with $2\varphi(n)\le n$]%
+{The first four consecutive integers $n$ with $2\varphi(n)\le n$}
+\author{Saar Shai}
+\address{Independent researcher}
+\subjclass[2020]{Primary 11A25; Secondary 11Y55, 68V20}
+\keywords{Euler's totient function, consecutive integers, exhaustive search, Lean}
+
+\begin{abstract}
+Call a positive integer $n$ good if $2\varphi(n)\le n$, where $\varphi$ is Euler's totient function.
+The first three consecutive good integers are $104$, $105$ and $106$.
+We prove that the first four start at $N=\Nrun\approx1.26\cdot10^{24}$, and that this run has length exactly five.
+Every even integer is good, so the task is to find the least pair of odd good integers that differ by~$2$.
+They are coprime and together need at least $21$ distinct prime factors, which alone gives only $N>1.2\cdot10^{15}$.
+An exhaustive search closes the gap, pruned by exact comparisons with the smallest available primes.
+A Lean~4 formalization checks the example, the reduction and the soundness of the search in the kernel.
+The search itself runs as compiled code, and two further programs reproduce its result.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+For a positive integer $n$, exactly $\varphi(n)$ of the fractions $1/n,2/n,\dots,n/n$ are in lowest terms.
+Call $n$ \emph{good} if at most half of them are, that is, if $2\varphi(n)\le n$.
+Put
+\[
+  \rho(n)=\frac{\varphi(n)}{n}=\prod_{p\mid n}\Bigl(1-\frac1p\Bigr),
+\]
+so $n$ is good exactly when $\rho(n)\le\frac12$.
+Only the set of primes dividing $n$ matters.
+
+Good integers are common, and every even integer is good.
+They form OEIS sequence A119432, and the odd ones form A119434 \cite{oeisA119432,oeisA119434}.
+OEIS A119432 records that the density of good integers lies in $(0.51120,0.51176)$, by Kobayashi \cite{kobayashi}, improving Wall \cite{wall}.
+The first run of three is $104,105,106$, because $105=3\cdot5\cdot7$ is the least odd good integer.
+The first run of four comes $22$ orders of magnitude later.
+A preliminary, non-exhaustive search of the literature and the OEIS found no earlier statement of its position, and we claim no priority.
+Puzzle~880 of the Prime Puzzles site asks the analogous question for consecutive odd abundant integers, where $\sigma(n)>2n$ \cite{puzzle880}.
+
+\begin{theorem}[computer-assisted]\label{thm:main}
+Let $N=\Nrun$.
+\begin{enumerate}
+\item[(a)] The five integers $N,N+1,\dots,N+4$ are good, and $N-1$ and $N+5$ are not.
+\item[(b)] If $n\ge1$ and $n,n+1,n+2,n+3$ are all good, then $n\ge N$.
+\end{enumerate}
+\end{theorem}
+
+So the first run of four starts at $N$, and it is also the first run of five.
+That four forces five is elementary, since maximal runs have odd length (Lemma~\ref{lem:parity}).
+
+\subsection*{The obstacle}
+Two odd integers that differ by $2$ are coprime, so together they need at least $21$ distinct odd primes (Lemma~\ref{lem:21}).
+This forces only $N>1.2\cdot10^{15}$, and the true value is about $10^{9}$ times larger.
+We offer no heuristic for this gap and close it by exhaustive search.
+The search is feasible because smaller primes lower both the size and $\rho$ (Lemma~\ref{lem:greedy}).
+Part~(a) is elementary, while part~(b) rests on one compiled computation.
+Section~\ref{sec:trust} states its trust boundary, and all code and logs are in the public release \cite{release}.
+
+\section{Reductions}\label{sec:elem}
+
+\begin{lemma}[parity]\label{lem:parity}
+The following hold.
+\begin{enumerate}
+\item[(a)] Every even positive integer is good.
+\item[(b)] An odd positive integer $n$ is good if and only if $\rho(n)<\frac12$. In particular, $1$ is not good.
+\item[(c)] Every maximal run of consecutive good integers starts and ends with an even integer, so its length is odd.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) If $2\mid n$, then $\rho(n)\le 1-\frac12$.
+(b) If $n$ is odd, then $2\varphi(n)$ is even and cannot equal $n$. Also $\rho(1)=1$.
+(c) Runs are finite, because odd primes are not good.
+Let a maximal run be $a,a+1,\dots,b$.
+If $a$ were odd, then $a\ge3$ by (b), and $a-1$ would be even and good.
+That contradicts maximality, and the same argument applies to $b$ and $b+1$.
+\end{proof}
+
+\begin{definition}
+A \emph{centre} is an even integer $m\ge2$ such that $m-1$ and $m+1$ are both good.
+\end{definition}
+
+\begin{corollary}\label{cor:centre}
+Let $n\ge1$. If $n,n+1,n+2,n+3$ are good, then the even integer $m\in\{n+1,n+2\}$ is a centre.
+Conversely, if $m$ is a centre, then $m-2,\dots,m+2$ are good.
+Hence, if $m_0$ is the least centre, the first run of four starts at $m_0-2$.
+\end{corollary}
+
+\begin{proof}
+The odd neighbours $m\pm1$ of $m$ lie in $\{n,\dots,n+3\}$, and $m\le n+2$ gives $n\ge m_0-2$.
+Conversely, $m=2$ is not a centre because $1$ is not good.
+So $m\ge4$, and $m-2$, $m$, $m+2$ are even, positive and good.
+\end{proof}
+
+Let $q_1=3<q_2=5<q_3=7<\cdots$ denote the odd primes.
+
+\begin{lemma}[greedy comparison]\label{lem:greedy}
+Let $T$ be a set of $k$ primes, all at least $q_i$. Then
+\[
+  \prod_{j=0}^{k-1}q_{i+j}\le\prod_{p\in T}p
+  \qquad\text{and}\qquad
+  \prod_{j=0}^{k-1}\Bigl(1-\frac1{q_{i+j}}\Bigr)\le\prod_{p\in T}\Bigl(1-\frac1p\Bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+The $t$-th smallest element of $T$ is at least $q_{i+t-1}$. Compare the products factor by factor.
+\end{proof}
+
+\begin{lemma}[twenty-one primes]\label{lem:21}
+Let $m$ be a centre, and let $S$ be the set of primes dividing $m^2-1$.
+Then $\prod_{p\in S}(1-1/p)<\frac14$ and $|S|\ge21$.
+Consequently $m>1.268\cdot10^{15}$.
+\end{lemma}
+
+\begin{proof}
+The integers $m\pm1$ are odd and differ by $2$, so they are coprime.
+Hence $\prod_{p\in S}(1-1/p)=\rho(m-1)\rho(m+1)$, and each factor is below $\frac12$ by Lemma~\ref{lem:parity}(b).
+For the $20$ smallest odd primes $q_1,\dots,q_{20}=73$, the product of $1-1/p$ is $0.2520\ldots>\frac14$.
+By Lemma~\ref{lem:greedy}, any set of at most $20$ odd primes gives a product at least this large, so $|S|\ge21$.
+Finally, $m^2>q_1q_2\cdots q_{21}=3\cdot5\cdots79>1.608\cdot10^{30}$.
+\end{proof}
+
+\begin{definition}\label{def:reach}
+Let $A$ be a finite set of odd primes, and let $i\ge1$, $B>0$ and rational $\theta>0$.
+We say that $(A,i)$ \emph{can reach $\theta$ within $B$} if some $k\ge0$ satisfies
+\[
+  \prod_{p\in A}p\cdot\prod_{j=0}^{k-1}q_{i+j}\le B
+  \qquad\text{and}\qquad
+  \prod_{p\in A}\Bigl(1-\frac1p\Bigr)\cdot\prod_{j=0}^{k-1}\Bigl(1-\frac1{q_{i+j}}\Bigr)<\theta .
+\]
+\end{definition}
+
+Only finitely many $k$ satisfy the first inequality, and the second product decreases with $k$.
+So one exact integer comparison, at the largest admissible $k$, decides the condition.
+If not even $k=0$ is admissible, the condition fails.
+
+\begin{corollary}\label{cor:reach}
+Let $n\ge1$ be an odd integer with $\rho(n)<\theta$ and $n\le B$.
+Let $A$ be a set of primes dividing $n$, and suppose that every other prime factor of $n$ is at least $q_i$.
+Then $(A,i)$ can reach $\theta$ within $B$.
+\end{corollary}
+
+\begin{proof}
+Let $T$ be the set of prime factors of $n$ outside $A$, and put $k=|T|$.
+The product of the primes in $A\cup T$ divides $n$, so it is at most $B$.
+The corresponding product of $1-1/p$ equals $\rho(n)<\theta$.
+Lemma~\ref{lem:greedy} lets us replace $T$ by $q_i,\dots,q_{i+k-1}$.
+\end{proof}
+
+\section{The example}\label{sec:example}
+
+Let $M=N+2=\Mcen$. Then
+\begin{align*}
+ M-1&=5\cdot7\cdot11\cdot19^2\cdot23\cdot31\cdot37\cdot41\cdot71\cdot83\cdot113\cdot439\cdot28559,\\
+ M+1&=3\cdot13\cdot17\cdot29\cdot43\cdot47\cdot53\cdot59\cdot61\cdot103\cdot277\cdot1427\cdot4159.
+\end{align*}
+Every factor shown is below $3\cdot10^4$, so trial division certifies its primality.
+It follows that
+\begin{align*}
+ \varphi(M-1)&=627\,300\,437\,223\,767\,408\,640\,000, & (M-1)-2\varphi(M-1)&=461\,885\,157\,394\,110\,884\,665,\\
+ \varphi(M+1)&=627\,468\,935\,376\,243\,303\,383\,040, & (M+1)-2\varphi(M+1)&=124\,888\,852\,442\,321\,398\,587.
+\end{align*}
+Both differences are positive, so $M$ is a centre.
+By Corollary~\ref{cor:centre}, the integers $N,\dots,N+4$ are good.
+The margins are thin: $\rho(M-1)=0.49981\ldots$ and $\rho(M+1)=0.49995\ldots$ lie just below~$\frac12$.
+
+The run has length exactly five.
+Every odd prime $p\le61$ appears in one of the two factorizations, so $M\equiv\pm1\pmod p$.
+Hence $M\pm3$ is congruent to $\pm2$ or $\pm4$ modulo $p$, and $p$ divides neither $N-1=M-3$ nor $N+5=M+3$.
+Both integers are odd, so each of their prime factors is at least $67$.
+Since $67^{14}>M+3$, each of them has at most $13$ distinct prime factors.
+Hence $\rho\ge(66/67)^{13}=0.8224\ldots>\frac12$ for both, and neither is good.
+This proves part~(a) of Theorem~\ref{thm:main} without any primality test on large integers.
+
+\section{No earlier centre}\label{sec:search}
+
+Fix an integer $2\le X\le10^{26}$.
+We describe a procedure that reports every centre $m\le X$.
+Part~(b) of Theorem~\ref{thm:main} follows from Corollary~\ref{cor:centre} once the procedure reports nothing for $X=M-1$.
+
+\subsection*{States}
+A \emph{state} is a triple $(i,L,R)$, where $i\ge1$ and $L$, $R$ are disjoint subsets of $\{q_1,\dots,q_{i-1}\}$.
+An even integer $m\ge2$ \emph{belongs} to the state if, for every $j<i$,
+\[
+  q_j\in L\iff q_j\mid m-1
+  \qquad\text{and}\qquad
+  q_j\in R\iff q_j\mid m+1 .
+\]
+For each $i$, every even $m\ge2$ belongs to exactly one state, because $m-1$ and $m+1$ are coprime.
+Put $Q=2\prod_{p\in L\cup R}p$.
+An integer in the state is even, is $1$ modulo each $p\in L$, and is $-1$ modulo each $p\in R$.
+By the Chinese remainder theorem, these integers share one residue $r$ modulo $Q$, with $0\le r<Q$.
+
+\subsection*{Three necessary conditions}
+Suppose that a centre $m\le X$ belongs to $(i,L,R)$. Then:
+\begin{enumerate}
+\item[(R)] $r\le X$, because $m\ge r$;
+\item[(S)] both $(L,i)$ and $(R,i)$ can reach $\frac12$ within $X+1$;
+\item[(J)] $(L\cup R,i)$ can reach $\frac14$ within $X^2$.
+\end{enumerate}
+Condition (S) is Corollary~\ref{cor:reach} for $n=m-1$ and for $n=m+1$.
+Condition (J) is the same corollary for the odd integer $n=m^2-1$, using Lemma~\ref{lem:21}.
+
+\subsection*{The procedure}
+Start from the state $(1,\emptyset,\emptyset)$, where $Q=2$ and $r=0$.
+Discard any state that violates (R), (S) or (J).
+If $Q>X$, the state is a \emph{leaf}: at most one integer in $[0,X]$ lies in its class, namely $r$.
+Otherwise replace the state by its three children
+$(i+1,L,R)$, $(i+1,L\cup\{q_i\},R)$ and $(i+1,L,R\cup\{q_i\})$.
+One Chinese remainder step updates $r$.
+
+At a leaf, test the candidate $m=r$.
+Since $Q>X\ge2$, the set $L\cup R$ is nonempty, so $r\ge2$.
+First confirm that $m$ belongs to the state.
+Then divide $m-1$ by $q_i,q_{i+1},\dots$ in turn, and add each prime divisor found to $L$.
+Stop with the verdict \emph{good} once the product of $1-1/p$ over $L$ drops below $\frac12$.
+Stop with the verdict \emph{not good} once the current set and index cannot reach $\frac12$ within $X+1$.
+Treat $m+1$ and $R$ in the same way.
+Reject the candidate only if it does not belong to the state, or if a side is not good.
+Report every other candidate as a hit.
+
+\begin{proposition}\label{prop:complete}
+The procedure reports every centre $m\le X$.
+In particular, if it reports nothing, then no centre $m\le X$ exists.
+\end{proposition}
+
+\begin{proof}
+Follow the states to which $m$ belongs, for $i=1,2,\dots$.
+The procedure discards none of them, because (R), (S) and (J) are necessary.
+By Lemma~\ref{lem:21}, the set $S$ has at least $21$ elements.
+Any $19$ odd primes have product at least $3\cdot5\cdots71>2.7\cdot10^{26}>X$.
+So $Q>X$ holds for some state on this path, and the first such state is a leaf.
+There $m\equiv r\pmod Q$ and $0\le m,r<Q$, so $m=r$.
+The leaf test cannot reject $m$: it belongs to the state, and Corollary~\ref{cor:reach} applies to a good side at every step.
+\end{proof}
+
+The procedure terminates.
+If a state $(i,L,R)$ with $q_i>X+1$ satisfies (S), then $\prod_{p\in L}(1-1/p)<\frac12$, and likewise for $R$.
+As in Lemma~\ref{lem:21}, then $|L\cup R|\ge21$, so $Q>X$ and the state is a leaf.
+So no path continues past the first $i$ with $q_i>X+1$, and each leaf test stops once the current prime exceeds $X+1$.
+
+Each program uses a finite table of odd primes, below $10^4$ or $2\cdot10^4$.
+If the table ends while branching or inside a test of (S) or (J), the C++ and Python programs stop with an error.
+Lean instead uses $10^4$ as a lower bound for each missing prime, and treats a branch that outruns the table as a possible hit.
+If the table ends inside a leaf test, each program treats that side as possibly good.
+The one exception is C++, which decides sides up to $10^7$ exactly.
+A surviving candidate is then reported as unresolved, as an error or as a possible hit.
+So no program discards a state or a candidate because its table ends, and a clean negative run is conclusive.
+The programs use $X^2-1$ or $(X+1)^2$ as the bound in (J), and both are at least $m^2-1$.
+Lean and Python also accept equality in the reach tests, which only weakens the pruning.
+Every run reported below ended without error.
+
+\subsection*{Outcome}
+For $X=M-1$ the C++ program keeps $129\,007\,373$ states and reaches $5\,393\,846$ leaves.
+It reports no hit and no unresolved candidate.
+For $X=M$ it reports exactly one hit, the centre $M$.
+The Python program fixes the $19$ smallest primes of $S$ instead, and $119\,466$ such sets survive (J).
+For $X=M$, a meet-in-the-middle Chinese remainder step gives $17\,606\,495$ candidates, and the only hit is again $M$.
+
+\section{What the computations establish}\label{sec:trust}
+\begin{sloppypar}
+
+\subsection*{Lean}
+The formalization uses Lean~4.28.0 and the matching Mathlib release \cite{lean4,mathlib}.
+It defines \mbox{\code{good n}} as $2\cdot\code{totient}(n)\le n$ and \code{start} as $N$.
+For $k=4$ and $k=5$, the final theorems \code{leastFour} and \code{leastFive} state
+\[
+\code{IsLeast}\ \{\,n\in\mathbb{N}\mid 0<n\wedge\forall j<k,\ \code{good}(n+j)\,\}\ \code{start}.
+\]
+Together they state part~(b) and the first half of part~(a).
+
+Three theorems use only the standard axioms \code{propext}, \code{Classical.choice} and \code{Quot.sound}.
+The kernel checks them in full, including all arithmetic on numerals.
+The theorem \code{witness} proves that $N,\dots,N+4$ are good, from the factorizations of Section~\ref{sec:example}.
+The theorem \code{reduction} formalizes the consequence of Corollary~\ref{cor:centre} used here: without a centre below $M$, no run of four starts below $N$.
+The theorem \code{exclusion} states that $\code{hit}(M,\code{primes})=\code{false}$ implies that no centre lies below $M$.
+Here \code{primes} lists the odd primes below $10^4$, and the Boolean function \code{hit} implements a variant of the procedure of Section~\ref{sec:search}.
+Lean proves its soundness directly, so the formal proof does not rely on Proposition~\ref{prop:complete}.
+
+One step is different.
+The tactic \code{native\_decide} proves the equation $\code{hit}(M,\code{primes})=\code{false}$.
+Lean evaluates it outside the kernel, with its compiler and runtime, and accepts the returned value as a proof.
+So the final theorems also depend on two further axioms,
+\code{Lean.ofReduceBool} and \code{Lean.trustCompiler}.
+Beyond the kernel, they trust the Lean compiler, its runtime arithmetic and the C toolchain.
+So part~(b) rests on one compiled evaluation, not on the kernel alone.
+
+The formalization does not state that $N+5$ fails to be good, nor the counts of Section~\ref{sec:search}.
+That $N-1$ fails follows from \code{leastFour}, and Section~\ref{sec:example} proves both facts by hand.
+
+\subsection*{C++ and Python}
+Both programs use exact integer arithmetic, and neither is formally verified.
+Both share the reduction of Sections~\ref{sec:elem} and~\ref{sec:search} with the Lean proof.
+So they are independent implementations, not independent proofs.
+While $L$ is not yet good, the C++ leaf test also stops with \emph{not good} once $q_t\prod_{p\in L}p$ exceeds the tested integer $n$, for the current index $t$.
+This follows from Corollary~\ref{cor:reach} with $B=n$, which the Python leaf test also applies.
+Python also requires that $(P,t)$ can reach $\frac14$ within $X^2-1$, where $P$ holds the $19$ smallest primes of $S$ and $q_t$ is the twentieth.
+Lemma~\ref{lem:21} and Corollary~\ref{cor:reach} justify this.
+The C++ program agrees with a direct sieve in $156$ control runs, with $13$ thresholds and ranges up to $250\,000$.
+In $42$ runs, including all $12$ at threshold $\frac12$, the search discards its first state.
+So no control reaches a leaf at threshold $\frac12$, and the leaf path in the main regime is tested chiefly by the run with $X=M$, which finds~$M$.
+The Python program has no such control, because its prefix length $19$ is fixed.
+
+
+\end{sloppypar}
+
+\section*{Use of AI and review status}
+Claude Fable~5.2 (Anthropic) first recorded runs of four while reviewing an earlier manuscript by the author.
+It gave a lower bound and a non-minimal example.
+OpenAI Codex running Astra~6.3 then developed the reduction, the C++ and Python searches and the controls.
+It also wrote the Lean proof, the release notes and a draft of this note.
+Claude Sonnet~5.5 (Anthropic) searched for prior statements of the result and found none, which establishes no priority.
+Gemini~4 Neon (Google) and Claude Fable~5.2 wrote separate automated reviews in several rounds and edited drafts.
+Claude Opus~5.5 (Anthropic) reconciled the reviews and drafts into this manuscript and reran the C++, Python and PARI/GP checks in Appendix~A.
+No human expert has reviewed this note.
+The author directed the work and takes full responsibility for its content, and no AI system is an author.
+
+\appendix
+\section{Code, data and reproduction}
+
+The programs, logs and Lean project are in release v1.0.0 \cite{release}, commit \code{5ffcde28}.
+Its file \code{SHA256SUMS} lists checksums for the other $25$ files.
+Run these commands in a copy of the release.
+{\small
+\begin{verbatim}
+shasum -a 256 -c SHA256SUMS
+(cd proof && lake exe cache get && lake build)   # Lean 4.28.0
+sh build.sh                                      # C++20, GMP
+./search 1255062759604928928164665 4             # see below.txt
+./search 1255062759604928928164666 4             # see upto.txt
+python3 controls.py                              # see controls.txt
+python3 proof.py                                 # see exhaustive.txt
+gp -q < check.gp                                 # see check.txt
+\end{verbatim}}
+\noindent The Lean build prints the axioms behind each theorem, and its native step takes several minutes.
+The script \code{build.sh} assumes Homebrew GMP on Apple silicon, so adjust its paths elsewhere.
+On 13 December 2026, AI-agent reruns of the C++, Python and PARI/GP \cite{pari} programs matched the logs, apart from timings.
+The tools were Apple clang~21.0.0, Python~3.15.3 and PARI/GP~2.17.3.
+Separate Lean rebuilds also passed, with all $1237$ jobs.
+The output of \code{check.gp} for $M-3$ relies on a pseudoprimality test, which Section~\ref{sec:example} avoids.
+The repository file \code{LICENSING.md}, added after v1.0.0, supersedes the no-licence note in \code{DISCLOSURE.md} and licenses every version under MIT for code and CC~BY~4.0 for text and data.
+A copy of release v1.0.0, with the licence files but without the hidden file \code{.zenodo.json}, is attached to this arXiv submission as ancillary files.
+
+{\small
+\begin{thebibliography}{9}
+
+\bibitem{kobayashi}
+M.~Kobayashi, \emph{A generalization of a series for the density of abundant numbers},
+Int. J. Number Theory \textbf{12} (2016), no.~3, 671--677.
+\url{https://doi.org/10.1142/S1793042116500445}
+
+\bibitem{lean4}
+L.~de~Moura and S.~Ullrich, \emph{The Lean 4 theorem prover and programming language},
+in: A.~Platzer and G.~Sutcliffe (eds.), Automated Deduction -- CADE 28, Lecture Notes in Comput. Sci., vol.~12699, Springer, 2021, pp.~625--635.
+\url{https://doi.org/10.1007/978-3-030-79876-5_37}
+
+\bibitem{mathlib}
+The mathlib Community, \emph{The Lean mathematical library},
+in: Proc. 9th ACM SIGPLAN Int. Conf. on Certified Programs and Proofs (CPP 2020), ACM, 2020, pp.~367--381.
+\url{https://doi.org/10.1145/3372885.3373824}
+
+\bibitem{oeisA119432}
+OEIS Foundation Inc., \emph{Numbers $k$ such that $2\varphi(k)\le k$},
+entry A119432 in The On-Line Encyclopedia of Integer Sequences, 2026.
+\url{https://oeis.org/A119432}
+
+\bibitem{oeisA119434}
+OEIS Foundation Inc., \emph{Odd $n$ such that $2\varphi(n)<n$},
+entry A119434 in The On-Line Encyclopedia of Integer Sequences, 2026.
+\url{https://oeis.org/A119434}
+
+\bibitem{pari}
+The PARI~Group, \emph{PARI/GP}, version 2.17.3, Univ. Bordeaux, 2025.
+\url{https://pari.math.u-bordeaux.fr/}
+
+\bibitem{puzzle880}
+C.~Rivera (ed.), \emph{Puzzle 880: Consecutive odd abundant integers}, The Prime Puzzles \& Problems Connection, accessed 13 December 2026.
+\url{https://primepuzzles.net/puzzles/puzz_880.htm}
+
+\bibitem{release}
+S.~Shai, \emph{totient-runs}, release v1.0.0, 13 December 2026.
+\url{https://github.com/SaarShai/totient-runs/releases/tag/v1.0.0}
+
+\bibitem{wall}
+C.~R.~Wall, \emph{Density bounds for Euler's function},
+Math. Comp. \textbf{26} (1972), no.~119, 779--783.
+\url{https://doi.org/10.1090/S0025-5718-1972-0327701-9}
+
+\end{thebibliography}}
+
+\end{document}
