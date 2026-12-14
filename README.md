@@ -109,7 +109,9 @@ That search did not establish originality, and its review of the witness alone d
 The latter rests on the proofs above.
 
 The related [odd abundant pair](https://primepuzzles.net/puzzles/puzz_880.htm) concerns the **sum of divisors**.
-It is a different problem. Plenty of denominators pass the totient test while failing the divisor test.
+Every abundant integer also passes the totient test, so each odd abundant pair n, n+2 gives a run of five, n−1 to n+3.
+The 32-digit pairs of J. K. Andersen and Emmanuel Vantieghem on that page therefore gave larger runs of five before this work; the paper credits them.
+The converse fails: plenty of denominators pass the totient test while failing the divisor test.
 
 
 Run `gp -q check.gp` to check the seven local factorizations. Run `python3 proof.py` separately for the full exclusion. Compare its single center with [the replay](exhaustive.txt). The full Lean build trusts compiled evaluation in MarkerRun.lean.

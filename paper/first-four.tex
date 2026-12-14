@@ -41,7 +41,7 @@ The search itself runs as compiled code, and two further programs reproduce its 
 
 \maketitle
 
-\section{Introduction}
+\section{Introduction}\label{sec:intro}
 
 For a positive integer $n$, exactly $\varphi(n)$ of the fractions $1/n,2/n,\dots,n/n$ are in lowest terms.
 Call $n$ \emph{good} if at most half of them are, that is, if $2\varphi(n)\le n$.
@@ -57,8 +57,15 @@ They form OEIS sequence A119432, and the odd ones form A119434 \cite{oeisA119432
 OEIS A119432 records that the density of good integers lies in $(0.51120,0.51176)$, by Kobayashi \cite{kobayashi}, improving Wall \cite{wall}.
 The first run of three is $104,105,106$, because $105=3\cdot5\cdot7$ is the least odd good integer.
 The first run of four comes $22$ orders of magnitude later.
-A preliminary, non-exhaustive search of the literature and the OEIS found no earlier statement of its position, and we claim no priority.
-Puzzle~880 of the Prime Puzzles site asks the analogous question for consecutive odd abundant integers, where $\sigma(n)>2n$ \cite{puzzle880}.
+Arbitrarily long runs of good integers were already known to exist, because every abundant integer is good.
+Here $n$ is abundant if $\sigma(n)>2n$, where $\sigma(n)$ is the sum of the divisors of~$n$.
+Since $\sigma(n)\varphi(n)<n^2$ for $n>1$, every abundant $n$ satisfies $2\varphi(n)<n$.
+Erd\H{o}s showed that runs of consecutive abundant integers can be arbitrarily long \cite{erdos}.
+OEIS A094268 records an explicit run of four consecutive abundant integers starting near $1.38\cdot10^{34}$, found by B.~Mishutka and reported on Puzzle~878 of the Prime Puzzles site \cite{oeisA094268,puzzle878}.
+Puzzle~880 of the same site asks for the least pair of odd abundant integers that differ by~$2$, and the answers there bound such pairs from below by the coprimality argument that Lemma~\ref{lem:21} applies to~$\varphi$ \cite{puzzle880}.
+The $32$-digit pairs reported there by J.~K.~Andersen and by E.~Vantieghem each give a run of five good integers, and Vantieghem's pair is noted in OEIS A294025 \cite{oeisA294025}.
+So runs of four and five were known, and this note determines the least one.
+A preliminary, non-exhaustive search of the literature and the OEIS found no earlier statement of the position of the least run, and we claim no priority.
 
 \begin{theorem}[computer-assisted]\label{thm:main}
 Let $N=\Nrun$.
@@ -329,7 +336,7 @@ The Python program has no such control, because its prefix length $19$ is fixed.
 \end{sloppypar}
 
 \section*{Use of AI and review status}
-Claude Fable~5.2 (Anthropic) first recorded runs of four while reviewing an earlier manuscript by the author.
+Claude Fable~5.2 (Anthropic) noted runs of four while reviewing an earlier manuscript by the author.
 It gave a lower bound and a non-minimal example.
 OpenAI Codex running Astra~6.3 then developed the reduction, the C++ and Python searches and the controls.
 It also wrote the Lean proof, the release notes and a draft of this note.
@@ -363,10 +370,16 @@ The tools were Apple clang~21.0.0, Python~3.15.3 and PARI/GP~2.17.3.
 Separate Lean rebuilds also passed, with all $1237$ jobs.
 The output of \code{check.gp} for $M-3$ relies on a pseudoprimality test, which Section~\ref{sec:example} avoids.
 The repository file \code{LICENSING.md}, added after v1.0.0, supersedes the no-licence note in \code{DISCLOSURE.md} and licenses every version under MIT for code and CC~BY~4.0 for text and data.
+The release file \code{README.md} calls the odd abundant pair of Puzzle~880 a different problem; Section~\ref{sec:intro} notes that every abundant integer is good, so every such pair gives a run of five good integers.
 A copy of release v1.0.0, with the licence files but without the hidden file \code{.zenodo.json}, is attached to this arXiv submission as ancillary files.
 
 {\small
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
+
+\bibitem{erdos}
+P.~Erd\H{o}s, \emph{Note on consecutive abundant numbers},
+J. London Math. Soc. \textbf{10} (1935), 128--131.
+\url{https://doi.org/10.1112/jlms/s1-10.1.128}
 
 \bibitem{kobayashi}
 M.~Kobayashi, \emph{A generalization of a series for the density of abundant numbers},
@@ -383,6 +396,11 @@ The mathlib Community, \emph{The Lean mathematical library},
 in: Proc. 9th ACM SIGPLAN Int. Conf. on Certified Programs and Proofs (CPP 2020), ACM, 2020, pp.~367--381.
 \url{https://doi.org/10.1145/3372885.3373824}
 
+\bibitem{oeisA094268}
+OEIS Foundation Inc., \emph{Starting term of smallest consecutive $n$-tuples of abundant numbers},
+entry A094268 in The On-Line Encyclopedia of Integer Sequences, accessed 14 December 2026.
+\url{https://oeis.org/A094268}
+
 \bibitem{oeisA119432}
 OEIS Foundation Inc., \emph{Numbers $k$ such that $2\varphi(k)\le k$},
 entry A119432 in The On-Line Encyclopedia of Integer Sequences, 2026.
@@ -393,9 +411,18 @@ OEIS Foundation Inc., \emph{Odd $n$ such that $2\varphi(n)<n$},
 entry A119434 in The On-Line Encyclopedia of Integer Sequences, 2026.
 \url{https://oeis.org/A119434}
 
+\bibitem{oeisA294025}
+OEIS Foundation Inc., \emph{Odd abundant numbers with a record small gap to the next odd abundant number},
+entry A294025 in The On-Line Encyclopedia of Integer Sequences, accessed 14 December 2026.
+\url{https://oeis.org/A294025}
+
 \bibitem{pari}
 The PARI~Group, \emph{PARI/GP}, version 2.17.3, Univ. Bordeaux, 2025.
 \url{https://pari.math.u-bordeaux.fr/}
+
+\bibitem{puzzle878}
+C.~Rivera (ed.), \emph{Puzzle 878: Consecutive abundant integers}, The Prime Puzzles \& Problems Connection, accessed 14 December 2026.
+\url{https://primepuzzles.net/puzzles/puzz_878.htm}
 
 \bibitem{puzzle880}
 C.~Rivera (ed.), \emph{Puzzle 880: Consecutive odd abundant integers}, The Prime Puzzles \& Problems Connection, accessed 13 December 2026.
