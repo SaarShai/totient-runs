@@ -15,6 +15,8 @@ The first four consecutive good denominators start at the number above.
 The first five start there too. The prefix before it contains no good block of four.
 This is a statement about the first occurrence, separate from the limiting rarity result.
 
+[Read the paper](https://github.com/SaarShai/totient-runs/blob/v1.1.1/paper/first-four.pdf) · [Latest paper release](https://github.com/SaarShai/totient-runs/releases/tag/v1.1.1)
+
 ## What happens there
 
 Use the even center $M=1255062759604928928164666$.

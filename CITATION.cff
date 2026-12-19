@@ -5,6 +5,17 @@ title: "The first four consecutive denominators with at most half the fractions 
 authors:
   - family-names: Shai
     given-names: Saar
+    orcid: "https://orcid.org/0009-0002-2266-7909"
 version: 1.0.0
 repository-code: "https://github.com/SaarShai/totient-runs"
 date-released: 2026-12-13
+preferred-citation:
+  type: unpublished
+  title: "The first four consecutive integers n with 2φ(n) ≤ n"
+  authors:
+    - family-names: Shai
+      given-names: Saar
+      orcid: "https://orcid.org/0009-0002-2266-7909"
+  year: 2026
+  notes: "Working preprint"
+  url: "https://github.com/SaarShai/totient-runs/blob/v1.1.1/paper/first-four.pdf"
